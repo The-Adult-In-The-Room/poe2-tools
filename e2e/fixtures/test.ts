@@ -1,9 +1,9 @@
+import { CDPServer } from '@lightpanda/browser'
 import { test as base, chromium } from '@playwright/test'
 import { CurrencyPage } from '../pages/CurrencyPage'
 import { DpsCalcPage } from '../pages/DpsCalcPage'
 import { Navigation } from '../pages/Navigation'
 import { SeoPage } from '../pages/SeoPage'
-import { LIGHTPANDA_WS_ENDPOINT } from './lightpanda'
 
 export * from '@playwright/test'
 
@@ -18,9 +18,16 @@ export const test = base.extend<{
     {},
     use,
   ) => {
-    const browser = await chromium.connectOverCDP(LIGHTPANDA_WS_ENDPOINT)
-    await use(browser)
-    await browser.close()
+    // One Lightpanda CDP server per worker, on a free port. CDPServer.launch
+    // waits for readiness and close() stops the process.
+    const server = await CDPServer.launch()
+    try {
+      const browser = await chromium.connectOverCDP(server.wsEndpoint)
+      await use(browser)
+      await browser.close()
+    } finally {
+      await server.close()
+    }
   },
   contextOptions: async ({ contextOptions }, use) => {
     await use({

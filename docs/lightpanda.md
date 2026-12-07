@@ -6,22 +6,15 @@ All Playwright suites (acceptance, smoke, and regression) run against a local [L
 
 ## How it's wired
 
-- The [`@lightpanda/browser`](https://www.npmjs.com/package/@lightpanda/browser) npm package manages the binary and exposes a programmatic API.
-- Global setup (`e2e/fixtures/globalSetup.ts`) calls `startLightpanda()`, which spawns the CDP server with `lightpanda.serve({ host: '127.0.0.1', port: 9222 })` and polls `http://127.0.0.1:9222/json/version` until it responds.
-- The `browser` fixture (`e2e/fixtures/test.ts`) connects Playwright with `chromium.connectOverCDP('ws://127.0.0.1:9222')`.
-- Global teardown (`e2e/fixtures/globalTeardown.ts`) stops the server process.
+- The [`@lightpanda/browser`](https://www.npmjs.com/package/@lightpanda/browser) npm package (v2) manages the binary and exposes a programmatic API.
+- The worker-scoped `browser` fixture (`e2e/fixtures/test.ts`) launches a Lightpanda CDP server with `CDPServer.launch()` — one per Playwright worker, on a free port. `launch()` waits for the server to accept connections, and `server.close()` stops the process when the worker is done.
+- The fixture connects Playwright with `chromium.connectOverCDP(server.wsEndpoint)`.
+
+Running a server per worker keeps suites fully parallel without a shared port, and the package kills any surviving browser process if a worker exits unexpectedly — no global setup/teardown or readiness polling required.
 
 ## Setup
 
-Download the Lightpanda binary before running e2e tests for the first time:
-
-```bash
-npx lightpanda install
-```
-
-The binary is cached at `~/.cache/lightpanda-node/lightpanda`. To upgrade to the latest nightly, run `npx lightpanda upgrade`.
-
-If you want to use your own binary instead, point the `LIGHTPANDA_EXECUTABLE_PATH` environment variable at it and skip the install step entirely.
+No setup needed — since `@lightpanda/browser` v2, the binary ships in optional platform packages and is installed with `npm install`.
 
 ## What we had to change
 
