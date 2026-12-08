@@ -1,4 +1,3 @@
-import { stopLightpanda } from './lightpanda'
 import { MOCK_POE_NINJA_BASE } from './mockPoeNinjaConfig'
 import { stopMockPoeNinjaServer } from './mockPoeNinjaServer'
 
@@ -8,8 +7,6 @@ async function globalTeardown(): Promise<void> {
   if (USE_MOCK) {
     await stopMockPoeNinjaServer(MOCK_POE_NINJA_BASE)
   }
-
-  await stopLightpanda()
 }
 
 export default globalTeardown
